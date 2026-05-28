@@ -1,58 +1,57 @@
+import allure
+
 from selenium.webdriver.common.by import By
 
 from utils.driver_setup import get_driver
 from pages.main_page import MainPage
 from pages.search_page import SearchPage
 
-# 1. Подготовка
-driver = get_driver()
 
-# Создание страниц
-main_page = MainPage(driver)
-search_page = SearchPage(driver)
+@allure.feature("Search")
+@allure.story("Search relevance")
+def test_search_relevance():
+    # 1. Подготовка
+    driver = get_driver()
 
-# 2. Открытие сайта
-main_page.open_site()
+    main_page = MainPage(driver)
+    search_page = SearchPage(driver)
 
-# Cookies
-main_page.accept_cookies()
+    with allure.step("Open Datart website"):
+        main_page.open_site()
 
-# 3. Поиск
-search_word = "iPhone"
+    with allure.step("Accept cookies"):
+        main_page.accept_cookies()
 
-main_page.search_product(search_word)
+    search_word = "iPhone"
 
-# 4. Сбор данных
-products = search_page.get_products()
+    with allure.step(f"Search for product: {search_word}"):
+        main_page.search_product(search_word)
 
-print(f"Найдено карточек: {len(products)}")
+    with allure.step("Get all product cards"):
+        products = search_page.get_products()
 
-# 5. Анализ
-match_count = 0
+    print(f"Найдено карточек: {len(products)}")
 
-for product in products:
+    match_count = 0
 
-    try:
+    with allure.step("Check relevance of products"):
 
-        # Ищем название товара внутри карточки
-        title = product.find_element(By.XPATH, ".//div[contains(@class,'item-title-holder')]")
+        for product in products:
 
-        print(title.text)
+            try:
 
-        # Проверка без учета регистра
-        if search_word.lower() in title.text.lower():
-            match_count += 1
+                title = product.find_element(By.XPATH, ".//div[contains(@class,'item-title-holder')]")
 
-    except:
-        continue
+                print(title.text)
 
-# 6. Отчет
-if match_count > 0:
+                if search_word.lower() in title.text.lower():
+                    match_count += 1
 
-    print(f" Тест ПРОЙДЕН. Найдено релевантных товаров: {match_count}")
+            except:
+                continue
 
-else:
+    with allure.step("Validate search results"):
 
-    print(" Тест УПАЛ. Релевантных товаров нет")
+        assert match_count > 0, "Релевантных товаров не найдено"
 
-driver.quit()
+    driver.quit()
